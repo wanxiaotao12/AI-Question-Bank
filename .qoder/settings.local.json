@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(rm /Users/hongming/mywork/AI出题/_gen_xmind.py && ls -lh /Users/hongming/mywork/AI出题/)",
+      "Bash(python3 /Users/hongming/mywork/AI出题/_gen_xmind.py && rm /Users/hongming/mywork/AI出题/_gen_xmind.py && ls -lh /Users/hongming/mywork/AI出题/)",
+      "Bash(python3 /Users/hongming/mywork/AI出题/_gen_xmind.py && rm /Users/hongming/mywork/AI出题/_gen_xmind.py)",
+      "WebFetch(*)",
+      "Bash(open:*)"
+    ]
+  }
+}

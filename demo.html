@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI出题工具 Demo</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" integrity="sha384-ykMNcWQhhTUb0YV9SPpPUFURHZ+tWmubkakGBP+OgNK/UXdO2gtzglWx0Rj9hnO3" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #333; min-height: 100vh; }
+
+    header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 20px; color: #1a1a2e; }
+    header h1 span { color: #3b82f6; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .btn-settings { background: none; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-size: 14px; color: #555; transition: all .2s; }
+    .btn-settings:hover { border-color: #3b82f6; color: #3b82f6; }
+
+    .tabs { display: flex; gap: 0; background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; }
+    .tab { padding: 12px 24px; cursor: pointer; font-size: 15px; color: #666; border-bottom: 2px solid transparent; transition: all .2s; }
+    .tab:hover { color: #3b82f6; }
+    .tab.active { color: #3b82f6; border-bottom-color: #3b82f6; font-weight: 500; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .container { display: flex; gap: 24px; padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+    .sidebar { width: 300px; flex-shrink: 0; }
+    .sidebar .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .sidebar h2 { font-size: 16px; margin-bottom: 20px; color: #1a1a2e; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: #666; margin-bottom: 6px; }
+    .form-group select, .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; outline: none; transition: border .2s; font-family: inherit; }
+    .form-group select:focus, .form-group input:focus, .form-group textarea:focus { border-color: #3b82f6; }
+
+    .btn-primary { width: 100%; padding: 12px; background: #3b82f6; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; transition: background .2s; margin-top: 8px; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-secondary { padding: 8px 16px; background: #f0f9ff; border: 1px solid #bfdbfe; color: #2563eb; border-radius: 6px; font-size: 13px; cursor: pointer; transition: all .2s; }
+    .btn-secondary:hover { background: #dbeafe; }
+    .btn-danger { padding: 6px 12px; background: none; border: 1px solid #fca5a5; color: #dc2626; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .btn-danger:hover { background: #fef2f2; }
+
+    .main { flex: 1; min-width: 0; }
+    .placeholder { background: #fff; border-radius: 12px; padding: 60px 24px; text-align: center; color: #9ca3af; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .placeholder svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: .4; }
+
+    .question-card { background: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .question-card .q-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .question-card .q-number { background: #3b82f6; color: #fff; border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
+    .question-card .q-tag { background: #f0fdf4; color: #16a34a; border-radius: 4px; padding: 1px 8px; font-size: 11px; }
+    .question-card .q-content { font-size: 15px; line-height: 1.8; margin-bottom: 12px; }
+    .question-card .q-options { list-style: none; padding: 0; }
+    .question-card .q-options li { padding: 6px 0; font-size: 14px; line-height: 1.6; }
+    .question-card .q-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn-answer { background: #f0f9ff; border: 1px solid #bfdbfe; color: #2563eb; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all .2s; }
+    .btn-answer:hover { background: #dbeafe; }
+    .btn-add-paper { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all .2s; }
+    .btn-add-paper:hover { background: #dcfce7; }
+    .btn-add-paper.added { background: #dcfce7; color: #86efac; cursor: default; }
+
+    .answer-block { margin-top: 12px; padding: 16px; background: #f8fafc; border-radius: 8px; border-left: 3px solid #3b82f6; display: none; }
+    .answer-block.show { display: block; }
+    .answer-block .a-label { font-size: 12px; font-weight: 600; color: #3b82f6; margin-bottom: 4px; }
+    .answer-block .a-text { font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+    .answer-block .a-text:last-child { margin-bottom: 0; }
+
+    .loading { display: flex; align-items: center; gap: 12px; padding: 24px; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .spinner { width: 24px; height: 24px; border: 3px solid #e2e8f0; border-top-color: #3b82f6; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .error-msg { background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px 20px; color: #dc2626; font-size: 14px; }
+
+    .result-toolbar { background: #fff; border-radius: 12px; padding: 14px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .result-toolbar .rt-info { font-size: 14px; color: #555; }
+    .result-toolbar .rt-info strong { color: #3b82f6; }
+    .result-toolbar .rt-actions { display: flex; gap: 8px; }
+    .rt-btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none; transition: all .2s; }
+    .rt-btn-blue { background: #3b82f6; color: #fff; }
+    .rt-btn-blue:hover { background: #2563eb; }
+    .rt-btn-green { background: #16a34a; color: #fff; }
+    .rt-btn-green:hover { background: #15803d; }
+    .rt-btn-outline { background: none; border: 1px solid #d1d5db; color: #555; }
+    .rt-btn-outline:hover { border-color: #3b82f6; color: #3b82f6; }
+
+    .question-card { animation: fadeInUp .4s ease-out both; }
+    .question-card:nth-child(2) { animation-delay: .08s; }
+    .question-card:nth-child(3) { animation-delay: .16s; }
+    .question-card:nth-child(4) { animation-delay: .24s; }
+    .question-card:nth-child(5) { animation-delay: .32s; }
+    .question-card:nth-child(6) { animation-delay: .4s; }
+    .question-card:nth-child(7) { animation-delay: .48s; }
+    .question-card:nth-child(8) { animation-delay: .56s; }
+    .question-card:nth-child(9) { animation-delay: .64s; }
+    .question-card:nth-child(10) { animation-delay: .72s; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    .edit-form { padding: 16px; background: #fffbeb; border-radius: 8px; border: 1px solid #fde68a; }
+    .edit-form label { display: block; font-size: 12px; font-weight: 600; color: #92400e; margin: 8px 0 4px; }
+    .edit-form label:first-child { margin-top: 0; }
+    .edit-form textarea { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; font-family: inherit; resize: vertical; }
+    .edit-form textarea:focus { border-color: #3b82f6; outline: none; }
+    .edit-form .edit-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    .btn-edit { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 6px; padding: 6px 14px; font-size: 13px; cursor: pointer; transition: all .2s; }
+    .btn-edit:hover { background: #fef3c7; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 24px; border-radius: 8px; font-size: 14px; z-index: 200; animation: toastIn .3s ease-out; }
+    .toast.out { animation: toastOut .3s ease-in forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+    @keyframes toastOut { from { opacity: 1; transform: translateX(-50%) translateY(0); } to { opacity: 0; transform: translateX(-50%) translateY(12px); } }
+
+    /* 组卷 */
+    .paper-manage-card { background: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .paper-manage-card .pm-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .paper-manage-card .pm-title { font-size: 16px; font-weight: 600; color: #1a1a2e; }
+    .paper-manage-card .pm-time { font-size: 12px; color: #999; }
+    .paper-manage-card .pm-meta { display: flex; gap: 16px; font-size: 13px; color: #666; margin-bottom: 12px; }
+    .paper-manage-card .pm-meta strong { color: #3b82f6; }
+    .paper-manage-card .pm-preview { font-size: 13px; color: #888; line-height: 1.6; margin-bottom: 12px; max-height: 48px; overflow: hidden; }
+    .paper-manage-card .pm-actions { display: flex; gap: 8px; }
+
+    .paper-list { display: flex; flex-direction: column; gap: 12px; }
+    .paper-item { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); display: flex; justify-content: space-between; align-items: flex-start; }
+    .paper-item .pi-content { flex: 1; }
+    .paper-item .pi-index { color: #3b82f6; font-weight: 600; margin-right: 8px; }
+    .paper-item .pi-question { font-size: 14px; line-height: 1.6; }
+    .paper-item .pi-score { width: 70px; text-align: right; flex-shrink: 0; }
+    .paper-item .pi-score input { width: 50px; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; text-align: center; font-size: 13px; }
+    .paper-summary { background: #fff; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 16px; }
+    .paper-summary h3 { font-size: 16px; margin-bottom: 12px; }
+    .paper-summary .stats { display: flex; gap: 24px; font-size: 14px; color: #666; }
+    .paper-summary .stats strong { color: #3b82f6; }
+
+    /* 阅卷 */
+    .upload-area { border: 2px dashed #d1d5db; border-radius: 12px; padding: 24px; text-align: center; cursor: pointer; transition: all .2s; color: #999; }
+    .upload-area:hover { border-color: #3b82f6; background: #f0f9ff; color: #3b82f6; }
+    .upload-area p { font-size: 14px; margin-top: 8px; }
+    .upload-area span { font-size: 12px; color: #bbb; }
+    .grade-result { background: #fff; border-radius: 12px; padding: 20px 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .grade-result .gr-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .grade-result .gr-score { font-size: 28px; font-weight: 700; color: #3b82f6; }
+    .grade-result .gr-score.wrong { color: #dc2626; }
+    .grade-result .gr-score.partial { color: #f59e0b; }
+    .grade-result .gr-feedback { font-size: 14px; line-height: 1.7; color: #555; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0f0f0; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; justify-content: center; align-items: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 16px; padding: 28px; width: 420px; max-width: 90vw; }
+    .modal h2 { font-size: 18px; margin-bottom: 20px; }
+    .modal .btn-save { width: 100%; padding: 10px; background: #3b82f6; color: #fff; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; margin-top: 8px; }
+    .modal .btn-save:hover { background: #2563eb; }
+    .modal .btn-cancel { width: 100%; padding: 10px; background: none; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; cursor: pointer; margin-top: 8px; color: #666; }
+
+    @media (max-width: 768px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>AI</span> 出题工具 Demo</h1>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="generate" onclick="switchTab('generate')">出题</div>
+    <div class="tab" data-tab="paper" onclick="switchTab('paper')">组卷</div>
+    <div class="tab" data-tab="manage" onclick="switchTab('manage')">试卷管理</div>
+    <div class="tab" data-tab="grade" onclick="switchTab('grade')">阅卷</div>
+  </div>
+
+  <!-- Page 1: 出题 -->
+  <div class="page active" id="page-generate">
+    <div class="container">
+      <div class="sidebar">
+        <div class="card">
+          <h2>出题条件</h2>
+          <div class="form-group">
+            <label>学科</label>
+            <select id="subject">
+              <option value="数学">数学</option>
+              <option value="语文">语文</option>
+              <option value="英语">英语</option>
+              <option value="物理">物理</option>
+              <option value="化学">化学</option>
+              <option value="生物">生物</option>
+              <option value="历史">历史</option>
+              <option value="地理">地理</option>
+              <option value="道德与法治">道德与法治</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>年级</label>
+            <select id="grade">
+              <option value="七年级上册">七年级上册</option>
+              <option value="七年级下册">七年级下册</option>
+              <option value="八年级上册">八年级上册</option>
+              <option value="八年级下册">八年级下册</option>
+              <option value="九年级上册">九年级上册</option>
+              <option value="九年级下册">九年级下册</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>知识点</label>
+            <input type="text" id="topic" placeholder="如：一元二次方程">
+          </div>
+          <div class="form-group">
+            <label>题型</label>
+            <select id="qtype">
+              <option value="选择题">选择题</option>
+              <option value="填空题">填空题</option>
+              <option value="判断题">判断题</option>
+              <option value="简答题">简答题</option>
+              <option value="计算题">计算题</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>难度</label>
+            <select id="difficulty">
+              <option value="基础">基础</option>
+              <option value="中等">中等</option>
+              <option value="拔高">拔高</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>数量</label>
+            <input type="number" id="count" value="3" min="1" max="10">
+          </div>
+          <button class="btn-primary" onclick="mockGenerate()">模拟出题（无需 API）</button>
+          <button class="btn-primary" style="background:#6b7280;margin-top:8px" id="btnGen" onclick="generate()">AI 生成（需配置 API）</button>
+        </div>
+      </div>
+      <div class="main" id="result">
+        <div class="placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <p>点击「模拟出题」生成题目，审核后加入题库</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 2: 组卷 -->
+  <div class="page" id="page-paper">
+    <div class="container">
+      <div class="sidebar">
+        <div class="card">
+          <h2>试卷设置</h2>
+          <div class="form-group">
+            <label>试卷标题</label>
+            <input type="text" id="paperTitle" value="单元测试卷" onchange="renderPaper()">
+          </div>
+          <div class="form-group">
+            <label>考试时长（分钟）</label>
+            <input type="number" id="paperDuration" value="60">
+          </div>
+          <div id="paperStats" style="font-size:13px;color:#666;margin-bottom:16px;line-height:1.8">
+            已选 <strong style="color:#3b82f6" id="pStatCount">0</strong> 题 &nbsp;|&nbsp; 总分 <strong style="color:#3b82f6" id="pStatScore">0</strong>
+          </div>
+          <button class="btn-primary" onclick="savePaper()" style="margin-top:0">保存试卷</button>
+          <button class="btn-primary" onclick="printPaper()" style="background:#16a34a;margin-top:8px">打印试卷</button>
+          <div id="savedPapers" style="margin-top:12px"></div>
+        </div>
+      </div>
+      <div class="main">
+        <!-- 题库筛选区 -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h2 style="font-size:16px;color:#1a1a2e">题库 <span id="bankCount" style="font-size:12px;color:#999;font-weight:400"></span></h2>
+            <button class="rt-btn rt-btn-green" onclick="addCheckedToPaper()">添加勾选题到试卷</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+            <select id="filterSubject" onchange="renderBank()" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px">
+              <option value="">全部学科</option>
+              <option value="数学">数学</option><option value="语文">语文</option><option value="英语">英语</option>
+              <option value="物理">物理</option><option value="化学">化学</option><option value="生物">生物</option>
+              <option value="历史">历史</option><option value="地理">地理</option><option value="道德与法治">道德与法治</option>
+            </select>
+            <select id="filterGrade" onchange="renderBank()" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px">
+              <option value="">全部年级</option>
+              <option value="七年级上册">七年级上册</option><option value="七年级下册">七年级下册</option>
+              <option value="八年级上册">八年级上册</option><option value="八年级下册">八年级下册</option>
+              <option value="九年级上册">九年级上册</option><option value="九年级下册">九年级下册</option>
+            </select>
+            <select id="filterType" onchange="renderBank()" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px">
+              <option value="">全部题型</option>
+              <option value="选择题">选择题</option><option value="填空题">填空题</option><option value="判断题">判断题</option>
+              <option value="简答题">简答题</option><option value="计算题">计算题</option>
+            </select>
+            <select id="filterDifficulty" onchange="renderBank()" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px">
+              <option value="">全部难度</option>
+              <option value="基础">基础</option><option value="中等">中等</option><option value="拔高">拔高</option>
+            </select>
+            <input type="text" id="filterSearch" placeholder="搜索题目..." onkeydown="if(event.key==='Enter')renderBank()" style="flex:1;min-width:120px;padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px">
+            <button class="rt-btn rt-btn-blue" onclick="renderBank()">搜索</button>
+          </div>
+          <div id="bankList" style="font-size:13px;color:#999;max-height:300px;overflow-y:auto">
+            请先在「出题」页面生成题目并加入题库
+          </div>
+        </div>
+        <!-- 试卷内容区 -->
+        <div id="paperResult">
+          <div class="placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <p>从上方题库勾选题目，加入试卷</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 3: 试卷管理 -->
+  <div class="page" id="page-manage">
+    <div class="container">
+      <div class="sidebar">
+        <div class="card">
+          <h2>筛选试卷</h2>
+          <div class="form-group">
+            <label>学科</label>
+            <select id="manageFilterSubject" onchange="renderPaperManage()">
+              <option value="">全部学科</option>
+              <option value="数学">数学</option><option value="语文">语文</option><option value="英语">英语</option>
+              <option value="物理">物理</option><option value="化学">化学</option><option value="生物">生物</option>
+              <option value="历史">历史</option><option value="地理">地理</option><option value="道德与法治">道德与法治</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>年级</label>
+            <select id="manageFilterGrade" onchange="renderPaperManage()">
+              <option value="">全部年级</option>
+              <option value="七年级上册">七年级上册</option><option value="七年级下册">七年级下册</option>
+              <option value="八年级上册">八年级上册</option><option value="八年级下册">八年级下册</option>
+              <option value="九年级上册">九年级上册</option><option value="九年级下册">九年级下册</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>题型</label>
+            <select id="manageFilterType" onchange="renderPaperManage()">
+              <option value="">全部题型</option>
+              <option value="选择题">选择题</option><option value="填空题">填空题</option><option value="判断题">判断题</option>
+              <option value="简答题">简答题</option><option value="计算题">计算题</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>标题搜索</label>
+            <input type="text" id="manageSearch" placeholder="按标题搜索..." onkeydown="if(event.key==='Enter')renderPaperManage()">
+          </div>
+          <button class="btn-primary" onclick="renderPaperManage()" style="margin-top:0">搜索</button>
+        </div>
+      </div>
+      <div class="main" id="manageResult">
+        <div class="placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          <p>已保存的试卷将显示在这里</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Page 4: 阅卷 -->
+  <div class="page" id="page-grade">
+    <div class="container">
+      <div class="sidebar">
+        <div class="card">
+          <h2>选择试卷</h2>
+          <div class="form-group">
+            <label>已保存的试卷</label>
+            <select id="gradePaperSelect" onchange="onGradePaperChange()">
+              <option value="">-- 请选择试卷 --</option>
+            </select>
+          </div>
+          <div id="gradePaperInfo" style="font-size:13px;color:#999;margin-bottom:12px"></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h2>上传答卷</h2>
+          <div class="upload-area" id="uploadArea" onclick="document.getElementById('gradeImageInput').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <p>点击上传学生答卷照片</p>
+            <span>支持 JPG / PNG</span>
+            <input type="file" id="gradeImageInput" accept="image/*" style="display:none" onchange="onImageSelect(event)">
+          </div>
+          <div id="imagePreview" style="display:none;margin-top:12px">
+            <img id="previewImg" style="width:100%;border-radius:8px;border:1px solid #e2e8f0">
+            <button class="btn-danger" onclick="clearImage()" style="margin-top:8px;width:100%">移除图片</button>
+          </div>
+          <button class="btn-primary" id="btnGrade" onclick="gradeAnswers()" style="margin-top:12px">AI 阅卷</button>
+          <div style="font-size:11px;color:#999;margin-top:8px;line-height:1.5">需要支持图片识别的模型，如 gpt-4o、qwen-vl-max</div>
+        </div>
+      </div>
+      <div class="main" id="gradeResult">
+        <div class="placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <p>左侧选择试卷，上传学生答卷照片，点击「AI 阅卷」</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Settings Modal -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>API 设置</h2>
+      <div class="form-group">
+        <label>API 提供商</label>
+        <select id="provider" onchange="onProviderChange()">
+          <option value="openai">OpenAI (GPT-4)</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="qwen">通义千问 (Qwen)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input type="text" id="modelName" placeholder="如：gpt-4o, deepseek-chat">
+      </div>
+      <button class="btn-save" onclick="saveSettings()">保存</button>
+      <button class="btn-cancel" onclick="closeSettings()">取消</button>
+    </div>
+  </div>
+
+  <script>
+    const PROVIDERS = {
+      openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o' },
+      deepseek: { url: 'https://api.deepseek.com/v1/chat/completions', model: 'deepseek-chat' },
+      qwen: { url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-vl-max' },
+    };
+
+    let questionBank = [];
+    let paperQuestions = [];
+    let currentQuestions = [];
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      if (tab === 'paper') { renderBank(); renderPaper(); }
+      if (tab === 'manage') renderPaperManage();
+      if (tab === 'grade') loadGradePaperList();
+    }
+
+    // Settings
+    function loadSettings() {
+      const s = JSON.parse(localStorage.getItem('ai-exam-settings') || '{}');
+      if (s.provider) document.getElementById('provider').value = s.provider;
+      if (s.model) document.getElementById('modelName').value = s.model;
+      if (!s.model) onProviderChange();
+    }
+    function saveSettings() {
+      localStorage.setItem('ai-exam-settings', JSON.stringify({
+        provider: document.getElementById('provider').value,
+        model: document.getElementById('modelName').value,
+      }));
+      closeSettings();
+    }
+    function onProviderChange() {
+      const p = document.getElementById('provider').value;
+      document.getElementById('modelName').value = PROVIDERS[p].model;
+    }
+    function openSettings() { document.getElementById('modal').classList.add('show'); }
+    function closeSettings() { document.getElementById('modal').classList.remove('show'); }
+    function getSettings() { return JSON.parse(localStorage.getItem('ai-exam-settings') || '{}'); }
+
+    function renderMath(el) {
+      if (window.renderMathInElement) {
+        renderMathInElement(el, { delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}], throwOnError: false });
+      }
+    }
+
+    function escapeHtml(t) {
+      if (!t) return '';
+      return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ========== 出题 ==========
+    function buildPrompt(subject, grade, topic, qtype, difficulty, count) {
+      return `你是一个专业的初中${subject}教师，擅长出题和命题。请根据以下条件出题：
+
+- 年级：${grade}
+- 知识点：${topic || '由你选择合适的核心知识点'}
+- 题型：${qtype}
+- 难度：${difficulty}
+- 数量：${count}道
+
+要求：
+1. 题目要符合初中${grade}的教学大纲
+2. 题目表述清晰准确，无歧义
+3. 选择题需要提供4个选项（A/B/C/D）
+4. 每道题都需要提供正确答案和详细解析
+5. 数学公式使用 LaTeX 格式（用 $ 包裹行内公式，$$ 包裹独立公式）
+
+请严格以 JSON 格式返回：
+{
+  "questions": [
+    {
+      "id": 1,
+      "question": "题目内容",
+      "options": ["A. 选项1", "B. 选项2", "C. 选项3", "D. 选项4"],
+      "answer": "正确答案",
+      "explanation": "详细解析过程"
+    }
+  ]
+}
+
+注意：options 字段仅选择题需要，其他题型可以省略。`;
+    }
+
+    async function generate() {
+      const settings = getSettings();
+      const provider = settings.provider || 'openai';
+      const apiUrl = PROVIDERS[provider].url;
+      const subject = document.getElementById('subject').value;
+      const grade = document.getElementById('grade').value;
+      const topic = document.getElementById('topic').value;
+      const qtype = document.getElementById('qtype').value;
+      const difficulty = document.getElementById('difficulty').value;
+      const count = parseInt(document.getElementById('count').value) || 3;
+
+      const btn = document.getElementById('btnGen');
+      btn.disabled = true; btn.textContent = '生成中...';
+      const el = document.getElementById('result');
+      el.innerHTML = '<div class="loading"><div class="spinner"></div><span>AI 正在出题，请稍候...</span></div>';
+
+      try {
+        const resp = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: settings.model || PROVIDERS[provider].model,
+            messages: [
+              { role: 'system', content: '你是一个专业的初中教师出题助手，严格按照要求的 JSON 格式返回题目。' },
+              { role: 'user', content: buildPrompt(subject, grade, topic, qtype, difficulty, count) },
+            ],
+            temperature: 0.7,
+          }),
+        });
+        if (!resp.ok) throw new Error(`API 请求失败 (${resp.status}): ${await resp.text()}`);
+
+        const data = await resp.json();
+        let content = data.choices?.[0]?.message?.content || '';
+        const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (jsonMatch) content = jsonMatch[1];
+
+        const parsed = JSON.parse(content.trim());
+        currentQuestions = parsed.questions || [];
+
+        currentQuestions.forEach(q => {
+          q._subject = subject; q._grade = grade; q._qtype = qtype;
+          q._difficulty = difficulty; q._topic = topic;
+          q._bankId = Date.now() + '_' + Math.random().toString(36).slice(2,8);
+          q._score = qtype === '选择题' ? 3 : qtype === '填空题' ? 3 : qtype === '判断题' ? 2 : 8;
+        });
+
+        renderGeneratedQuestions(currentQuestions);
+      } catch (err) {
+        el.innerHTML = `<div class="error-msg">API 调用失败：${escapeHtml(err.message)}<br><br>请先在右上角「API 设置」中配置正确的模型，或点击下方按钮使用模拟数据。</div><button class="btn-primary" style="margin-top:12px;background:#6b7280" onclick="mockGenerate()">改用模拟出题</button>`;
+      } finally {
+        btn.disabled = false; btn.textContent = 'AI 生成（需配置 API）';
+      }
+    }
+
+    function mockGenerate() {
+      const subject = document.getElementById('subject').value;
+      const grade = document.getElementById('grade').value;
+      const topic = document.getElementById('topic').value || getDefaultTopic(subject);
+      const qtype = document.getElementById('qtype').value;
+      const difficulty = document.getElementById('difficulty').value;
+      const count = parseInt(document.getElementById('count').value) || 3;
+
+      const el = document.getElementById('result');
+      el.innerHTML = '<div class="loading"><div class="spinner"></div><span>正在生成模拟题目...</span></div>';
+
+      setTimeout(() => {
+        const questions = generateMockQuestions(subject, grade, topic, qtype, difficulty, count);
+        currentQuestions = questions;
+        questions.forEach(q => {
+          q._bankId = Date.now() + '_' + Math.random().toString(36).slice(2,8);
+          q._score = qtype === '选择题' ? 3 : qtype === '填空题' ? 3 : qtype === '判断题' ? 2 : 8;
+        });
+        renderGeneratedQuestions(currentQuestions);
+      }, 800);
+    }
+
+    function getDefaultTopic(subject) {
+      const topics = { '数学':'一元一次方程','语文':'文言文阅读','英语':'一般现在时','物理':'力的概念','化学':'化学方程式','生物':'细胞结构','历史':'秦朝统一','地理':'地球与地图','道德与法治':'法律基础' };
+      return topics[subject] || '基础知识';
+    }
+
+    function generateMockQuestions(subject, grade, topic, qtype, difficulty, count) {
+      const mocks = {
+        '选择题': [
+          { id:1, question:`下列关于${topic}的说法，正确的是（）`, options:['A. 一元一次方程的解一定是正数','B. 方程 $2x+3=7$ 的解为 $x=2$','C. 所有含有未知数的等式都是一元一次方程','D. $x^2+1=0$ 是一元一次方程'], answer:'B', explanation:'将 $x=2$ 代入方程 $2x+3=7$，左边 $= 2 \\times 2 + 3 = 7$，右边 $= 7$，左右相等，所以 B 正确。\n\nA 错误：解可以是负数或零；C 错误：还需满足未知数最高次数为1；D 错误：$x^2$ 是二次项。' },
+          { id:2, question:`已知 $3x - 5 = 4$，则 $x$ 的值为（）`, options:['A. $x = 1$','B. $x = 2$','C. $x = 3$','D. $x = -3$'], answer:'C', explanation:'解方程 $3x - 5 = 4$：\n$$3x = 4 + 5 = 9$$\n$$x = \\frac{9}{3} = 3$$\n所以 $x = 3$，选 C。' },
+          { id:3, question:`下列方程中，属于一元一次方程的是（）`, options:['A. $x + y = 5$','B. $x^2 - 1 = 0$','C. $3x - 7 = 2$','D. $\\frac{1}{x} = 3$'], answer:'C', explanation:'一元一次方程要求：①只含一个未知数 ②未知数最高次数为1 ③整式方程。\nA 含两个未知数，B 是二次方程，D 是分式方程，只有 C 满足条件。' },
+          { id:4, question:`如果 $2(x-1) = 3x + 4$，那么 $x$ 等于（）`, options:['A. $x = -6$','B. $x = -2$','C. $x = 2$','D. $x = 6$'], answer:'A', explanation:'展开方程：$2x - 2 = 3x + 4$\n移项：$2x - 3x = 4 + 2$\n$-x = 6$\n$x = -6$，选 A。' },
+          { id:5, question:`一个数的3倍比它多10，设这个数为 $x$，列方程为（）`, options:['A. $3x = x + 10$','B. $3 + x = 10$','C. $3x - x = 10$','D. A 和 C 都对'], answer:'D', explanation:'"一个数的3倍"是 $3x$，"比它多10"表示 $3x$ 比 $x$ 多10，即 $3x = x + 10$（A），也可以写成 $3x - x = 10$（C），两者等价，所以 D 正确。' },
+        ],
+        '填空题': [
+          { id:1, question:`方程 $5x + 3 = 28$ 的解是 $x$ = ____。`, answer:'$x = 5$', explanation:'$5x + 3 = 28$\n$5x = 28 - 3 = 25$\n$x = 25 \\div 5 = 5$' },
+          { id:2, question:`若 $x = 2$ 是方程 $ax - 3 = 5$ 的解，则 $a$ = ____。`, answer:'$a = 4$', explanation:'将 $x = 2$ 代入方程：$a \\times 2 - 3 = 5$\n$2a = 8$\n$a = 4$' },
+          { id:3, question:`比 $x$ 的2倍少3的数是15，列方程为 ____。`, answer:'$2x - 3 = 15$', explanation:'"$x$ 的2倍"是 $2x$，"少3"就是 $2x - 3$，等于15，所以方程为 $2x - 3 = 15$。' },
+        ],
+        '判断题': [
+          { id:1, question:`$x = 3$ 是方程 $2x - 6 = 0$ 的解。`, answer:'正确', explanation:'将 $x = 3$ 代入：$2 \\times 3 - 6 = 6 - 6 = 0$，左边 = 右边，所以正确。' },
+          { id:2, question:`$x + 3 > 5$ 是一元一次方程。`, answer:'错误', explanation:'$x + 3 > 5$ 含有不等号，是不等式，不是方程。方程必须含有等号。' },
+          { id:3, question:`方程 $3x = 0$ 没有解。`, answer:'错误', explanation:'$3x = 0$ 的解为 $x = 0$，不是没有解。零也是方程的合法解。' },
+        ],
+        '简答题': [
+          { id:1, question:`请解释什么是一元一次方程，并举两个例子。`, answer:'一元一次方程是指只含有一个未知数，且未知数的最高次数为1的整式方程。\n\n例如：\n1. $2x + 1 = 5$（一个未知数 $x$，次数为1）\n2. $3y - 7 = 2y + 1$（一个未知数 $y$，次数为1）', explanation:'关键词：①"一元"——一个未知数 ②"一次"——最高次数为1 ③"方程"——含等号的整式。注意排除分式方程和高次方程。' },
+          { id:2, question:`解方程的基本步骤有哪些？请简要说明。`, answer:'解一元一次方程的基本步骤：\n1. **去分母**：方程两边同乘各分母的最小公倍数\n2. **去括号**：利用乘法分配律\n3. **移项**：把含未知数的项移到一边，常数项移到另一边（移项要变号）\n4. **合并同类项**：化简方程\n5. **系数化为1**：方程两边同除以未知数的系数', explanation:'这五个步骤是解方程的标准流程，实际解题时可根据方程特点灵活调整顺序。' },
+        ],
+        '计算题': [
+          { id:1, question:`解方程：$3(x - 2) + 1 = 2x + 5$`, answer:'$x = 10$', explanation:'展开括号：$3x - 6 + 1 = 2x + 5$\n\n合并常数：$3x - 5 = 2x + 5$\n\n移项：$3x - 2x = 5 + 5$\n\n合并：$x = 10$\n\n验证：左边 $= 3(10-2)+1 = 3 \\times 8 + 1 = 25$，右边 $= 2 \\times 10 + 5 = 25$，左边 = 右边 ✓' },
+          { id:2, question:`解方程：$\\frac{x+1}{2} - \\frac{x-1}{3} = 1$`, answer:'$x = 3$', explanation:'去分母（两边乘6）：$3(x+1) - 2(x-1) = 6$\n\n展开：$3x + 3 - 2x + 2 = 6$\n\n合并：$x + 5 = 6$\n\n解得：$x = 1$\n\n验证：$\\frac{1+1}{2} - \\frac{1-1}{3} = 1 - 0 = 1$ ✓' },
+          { id:3, question:`小明买了3本笔记本和2支笔，共花了17元。已知每支笔3.5元，求每本笔记本多少元？`, answer:'每本笔记本 $3$ 元', explanation:'设每本笔记本 $x$ 元。\n\n列方程：$3x + 2 \\times 3.5 = 17$\n\n$3x + 7 = 17$\n\n$3x = 10$\n\n$x = \\frac{10}{3} \\approx 3.33$\n\n答：每本笔记本约 $3.33$ 元。' },
+        ],
+      };
+
+      const pool = mocks[qtype] || mocks['选择题'];
+      const selected = [];
+      for (let i = 0; i < Math.min(count, pool.length); i++) {
+        selected.push({ ...pool[i], _subject: subject, _grade: grade, _qtype: qtype, _difficulty: difficulty, _topic: topic });
+      }
+      selected.forEach((q, i) => q.id = i + 1);
+      return selected;
+    }
+
+    function renderGeneratedQuestions(questions) {
+      const el = document.getElementById('result');
+      el.innerHTML = '';
+
+      const toolbar = document.createElement('div');
+      toolbar.className = 'result-toolbar';
+      toolbar.innerHTML = `
+        <div class="rt-info">生成了 <strong>${questions.length}</strong> 道 ${escapeHtml(questions[0]._qtype)} · ${escapeHtml(questions[0]._difficulty)}</div>
+        <div class="rt-actions">
+          <button class="rt-btn rt-btn-green" onclick="addAllToBank()">全部加入题库</button>
+          <button class="rt-btn rt-btn-outline" onclick="generate()">重新生成</button>
+        </div>`;
+      el.appendChild(toolbar);
+
+      questions.forEach((q, i) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.id = 'qcard-' + i;
+        card.style.animationDelay = `${i * 0.08}s`;
+        const inBank = questionBank.some(bq => bq._bankId === q._bankId);
+        let html = `<div class="q-header"><span class="q-number">第${q.id}题</span>`;
+        html += `<span class="q-tag">${escapeHtml(q._subject)} ${escapeHtml(q._qtype)} ${escapeHtml(q._difficulty)}</span></div>`;
+        html += `<div class="q-view">`;
+        html += `<div class="q-content">${escapeHtml(q.question)}</div>`;
+        if (q.options && q.options.length) {
+          html += '<ul class="q-options">';
+          q.options.forEach(opt => { html += `<li>${escapeHtml(opt)}</li>`; });
+          html += '</ul>';
+        }
+        html += `<div class="answer-block show">`;
+        html += `<div class="a-label">答案</div><div class="a-text">${escapeHtml(q.answer)}</div>`;
+        if (q.explanation) html += `<div class="a-label">解析</div><div class="a-text">${escapeHtml(q.explanation)}</div>`;
+        html += `</div></div>`;
+        html += `<div class="q-edit" style="display:none"></div>`;
+        html += `<div class="q-actions">`;
+        html += `<button class="btn-edit" onclick="toggleEdit(${i})">编辑</button>`;
+        html += `<button class="btn-add-paper ${inBank?'added':''}" onclick="addToBank(this, ${i})">${inBank?'已加入题库':'加入题库'}</button>`;
+        html += `</div>`;
+        card.innerHTML = html;
+        el.appendChild(card);
+        renderMath(card);
+      });
+    }
+
+    function toggleEdit(i) {
+      const card = document.getElementById('qcard-' + i);
+      const view = card.querySelector('.q-view');
+      const edit = card.querySelector('.q-edit');
+      const isEditing = edit.style.display !== 'none';
+      if (isEditing) {
+        edit.style.display = 'none';
+        view.style.display = '';
+        card.querySelector('.btn-edit').textContent = '编辑';
+        return;
+      }
+      const q = currentQuestions[i];
+      const hasOptions = q.options && q.options.length > 0;
+      let html = '<div class="edit-form">';
+      html += `<label>题目</label><textarea id="edit-q-${i}" rows="3">${escapeHtml(q.question)}</textarea>`;
+      if (hasOptions) {
+        html += `<label>选项</label>`;
+        q.options.forEach((opt, oi) => {
+          const label = String.fromCharCode(65 + oi);
+          html += `<div style="display:flex;gap:6px;margin-bottom:4px"><span style="font-weight:600;color:#92400e;min-width:16px">${label}.</span><input id="edit-opt-${i}-${oi}" value="${escapeHtml(opt.replace(/^[A-D]\.\s*/, ''))}" style="flex:1;padding:6px 8px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"></div>`;
+        });
+      }
+      html += `<label>答案</label><textarea id="edit-a-${i}" rows="2">${escapeHtml(q.answer)}</textarea>`;
+      html += `<label>解析</label><textarea id="edit-e-${i}" rows="4">${escapeHtml(q.explanation || '')}</textarea>`;
+      html += `<div class="edit-actions"><button class="rt-btn rt-btn-blue" onclick="saveEdit(${i})">保存</button><button class="rt-btn rt-btn-outline" onclick="toggleEdit(${i})">取消</button></div>`;
+      html += '</div>';
+      edit.innerHTML = html;
+      edit.style.display = '';
+      view.style.display = 'none';
+      card.querySelector('.btn-edit').textContent = '取消编辑';
+    }
+
+    function saveEdit(i) {
+      const q = currentQuestions[i];
+      q.question = document.getElementById('edit-q-' + i).value;
+      if (q.options && q.options.length > 0) {
+        q.options = q.options.map((_, oi) => {
+          const el = document.getElementById('edit-opt-' + i + '-' + oi);
+          return el ? String.fromCharCode(65 + oi) + '. ' + el.value : '';
+        }).filter(s => s.length > 2);
+      }
+      q.answer = document.getElementById('edit-a-' + i).value;
+      q.explanation = document.getElementById('edit-e-' + i).value;
+      renderGeneratedQuestions(currentQuestions);
+      showToast('已保存修改');
+    }
+
+    function addToBank(btn, index) {
+      if (btn.classList.contains('added')) return;
+      const q = currentQuestions[index];
+      questionBank.push(q);
+      btn.classList.add('added');
+      btn.textContent = '已加入题库';
+      showToast('已加入题库');
+    }
+
+    function addAllToBank() {
+      let added = 0;
+      currentQuestions.forEach(q => {
+        if (!questionBank.some(bq => bq._bankId === q._bankId)) {
+          questionBank.push(q);
+          added++;
+        }
+      });
+      const btns = document.querySelectorAll('.btn-add-paper');
+      btns.forEach(b => { b.classList.add('added'); b.textContent = '已加入题库'; });
+      showToast(`已添加 ${added} 道题到题库`);
+    }
+
+    let allAnswersShown = false;
+    function toggleAllAnswers() {
+      allAnswersShown = !allAnswersShown;
+      document.querySelectorAll('#result .answer-block').forEach(block => {
+        block.classList.toggle('show', allAnswersShown);
+        if (allAnswersShown) renderMath(block);
+      });
+      document.querySelectorAll('#result .btn-answer').forEach(btn => {
+        btn.textContent = allAnswersShown ? '隐藏答案' : '显示答案';
+      });
+    }
+
+    function showToast(msg) {
+      const old = document.querySelector('.toast');
+      if (old) old.remove();
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 2000);
+    }
+
+    // ========== 组卷 ==========
+    function renderBank() {
+      const el = document.getElementById('bankList');
+      const fSubject = document.getElementById('filterSubject').value;
+      const fGrade = document.getElementById('filterGrade').value;
+      const fType = document.getElementById('filterType').value;
+      const fDifficulty = document.getElementById('filterDifficulty').value;
+      const fSearch = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+
+      const filtered = questionBank.filter(q => {
+        if (fSubject && q._subject !== fSubject) return false;
+        if (fGrade && q._grade !== fGrade) return false;
+        if (fType && q._qtype !== fType) return false;
+        if (fDifficulty && q._difficulty !== fDifficulty) return false;
+        if (fSearch && !q.question.toLowerCase().includes(fSearch)) return false;
+        return true;
+      });
+
+      document.getElementById('bankCount').textContent = questionBank.length > 0 ? `（${filtered.length}/${questionBank.length}）` : '';
+
+      if (questionBank.length === 0) {
+        el.innerHTML = '<div style="color:#999">题库为空，请先在「出题」页面生成并加入题库</div>';
+        return;
+      }
+      if (filtered.length === 0) {
+        el.innerHTML = '<div style="color:#999">没有匹配的题目，请调整筛选条件</div>';
+        return;
+      }
+
+      let html = '';
+      filtered.forEach((q) => {
+        const realIndex = questionBank.indexOf(q);
+        const inPaper = paperQuestions.some(pq => pq._bankId === q._bankId);
+        html += `<label style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid #f0f0f0;cursor:pointer;font-size:13px">`;
+        html += `<input type="checkbox" ${inPaper?'checked disabled':'onchange="toggleBankQuestion('+realIndex+', this.checked)"'} style="margin-top:3px;flex-shrink:0">`;
+        html += `<span><strong style="color:#3b82f6">${realIndex+1}.</strong> ${escapeHtml(q.question.slice(0,50))}${q.question.length>50?'...':''}`;
+        html += ` <span class="q-tag" style="font-size:10px">${escapeHtml(q._subject)} ${escapeHtml(q._qtype)}</span></span>`;
+        html += `</label>`;
+      });
+      el.innerHTML = html;
+    }
+
+    function toggleBankQuestion(i, checked) {
+      questionBank[i]._checked = checked;
+    }
+
+    function addCheckedToPaper() {
+      let added = 0;
+      questionBank.forEach(q => {
+        if (q._checked && !paperQuestions.some(pq => pq._bankId === q._bankId)) {
+          paperQuestions.push(q);
+          added++;
+        }
+      });
+      renderBank();
+      renderPaper();
+      if (added > 0) showToast(`已添加 ${added} 道题到试卷`);
+    }
+
+    function renderPaper() {
+      document.getElementById('pStatCount').textContent = paperQuestions.length;
+      const totalScore = paperQuestions.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+      document.getElementById('pStatScore').textContent = totalScore;
+
+      const el = document.getElementById('paperResult');
+      if (paperQuestions.length === 0) {
+        el.innerHTML = '<div class="placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg><p>从上方题库勾选题目，加入试卷</p></div>';
+        return;
+      }
+      const title = document.getElementById('paperTitle').value || '试卷';
+      let html = `<div class="paper-summary"><h3>${escapeHtml(title)}</h3>`;
+      html += `<div class="stats"><span>共 <strong>${paperQuestions.length}</strong> 题</span><span>总分 <strong>${totalScore}</strong> 分</span></div></div>`;
+      html += '<div class="paper-list">';
+      paperQuestions.forEach((q, i) => {
+        html += `<div class="paper-item"><div class="pi-content">`;
+        html += `<span class="pi-index">${i+1}.</span>`;
+        html += `<span class="q-tag" style="font-size:10px;margin-right:6px">${escapeHtml(q._qtype)}</span>`;
+        html += `<span class="pi-question">${escapeHtml(q.question)}</span></div>`;
+        html += `<div class="pi-score"><input type="number" value="${q._score}" min="1" max="100" onchange="updateScore(${i}, this.value)"> 分`;
+        html += ` <button class="btn-danger" onclick="removeFromPaper(${i})">移除</button></div></div>`;
+      });
+      html += '</div>';
+      el.innerHTML = html;
+    }
+
+    function updateScore(i, val) {
+      paperQuestions[i]._score = parseInt(val) || 0;
+      renderPaper();
+    }
+    function removeFromPaper(i) {
+      const q = paperQuestions[i];
+      paperQuestions.splice(i, 1);
+      renderBank();
+      renderPaper();
+      showToast('已从试卷中移除');
+    }
+
+    function printPaper() {
+      if (paperQuestions.length === 0) { alert('请先添加题目到试卷'); return; }
+      const title = document.getElementById('paperTitle').value || '试卷';
+      const duration = document.getElementById('paperDuration').value;
+      const totalScore = paperQuestions.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+      let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>`;
+      html += `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">`;
+      html += `<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>`;
+      html += `<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"><\/script>`;
+      html += `<style>body{font-family:serif;max-width:700px;margin:40px auto;padding:0 20px;font-size:14px;line-height:2}`;
+      html += `h1{text-align:center;font-size:22px}h2{font-size:16px;margin:20px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}`;
+      html += `.info{text-align:center;color:#666;margin-bottom:24px}.q{margin:12px 0}.opts{list-style:none;padding:0}.opts li{display:inline-block;margin-right:24px}`;
+      html += `.answer-area{min-height:80px;border:1px dashed #ccc;border-radius:4px;margin-top:8px}`;
+      html += `</style></head><body>`;
+      html += `<h1>${escapeHtml(title)}</h1>`;
+      html += `<div class="info">考试时长：${duration} 分钟 | 满分：${totalScore} 分</div>`;
+
+      const groups = {};
+      paperQuestions.forEach(q => { const t = q._qtype || '其他'; (groups[t] = groups[t] || []).push(q); });
+      let num = 1;
+      for (const [type, qs] of Object.entries(groups)) {
+        const typeTotal = qs.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+        html += `<h2>${escapeHtml(type)}（共${qs.length}题，${typeTotal}分）</h2>`;
+        qs.forEach(q => {
+          html += `<div class="q"><p><strong>${num}.</strong> ${escapeHtml(q.question)}（${q._score}分）</p>`;
+          if (q.options && q.options.length) {
+            html += '<ul class="opts">';
+            q.options.forEach(o => { html += `<li>${escapeHtml(o)}</li>`; });
+            html += '</ul>';
+          } else {
+            html += '<div class="answer-area"></div>';
+          }
+          html += '</div>';
+          num++;
+        });
+      }
+      html += '</body></html>';
+
+      const w = window.open('', '_blank');
+      w.document.write(html);
+      w.document.close();
+      setTimeout(() => w.print(), 500);
+    }
+
+    function savePaper() {
+      if (paperQuestions.length === 0) { alert('请先添加题目到试卷'); return; }
+      const title = document.getElementById('paperTitle').value || '未命名试卷';
+      const duration = document.getElementById('paperDuration').value;
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      papers.push({
+        title,
+        duration,
+        questions: paperQuestions.map(q => ({ ...q })),
+        savedAt: new Date().toLocaleString('zh-CN'),
+      });
+      localStorage.setItem('ai-exam-papers', JSON.stringify(papers));
+      renderSavedPapers();
+      showToast(`试卷「${title}」已保存`);
+    }
+
+    function loadPaper(index) {
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const paper = papers[index];
+      if (!paper) return;
+      document.getElementById('paperTitle').value = paper.title;
+      document.getElementById('paperDuration').value = paper.duration;
+      paperQuestions = paper.questions || [];
+      renderBank();
+      renderPaper();
+      showToast(`已加载试卷「${paper.title}」`);
+    }
+
+    function deleteSavedPaper(index) {
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const title = papers[index]?.title || '';
+      papers.splice(index, 1);
+      localStorage.setItem('ai-exam-papers', JSON.stringify(papers));
+      renderSavedPapers();
+      showToast(`已删除试卷「${title}」`);
+    }
+
+    function renderSavedPapers() {
+      const el = document.getElementById('savedPapers');
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      if (papers.length === 0) { el.innerHTML = ''; return; }
+      let html = '<div style="font-size:12px;color:#666;font-weight:500;margin-bottom:6px">已保存的试卷</div>';
+      papers.forEach((p, i) => {
+        html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:12px">`;
+        html += `<span style="cursor:pointer;color:#3b82f6" onclick="loadPaper(${i})" title="点击加载">${escapeHtml(p.title)}（${p.questions.length}题）</span>`;
+        html += `<button class="btn-danger" onclick="deleteSavedPaper(${i})" style="font-size:11px;padding:2px 6px">删除</button>`;
+        html += `</div>`;
+      });
+      el.innerHTML = html;
+    }
+
+    // ========== 试卷管理 ==========
+    function renderPaperManage() {
+      const el = document.getElementById('manageResult');
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const fSubject = document.getElementById('manageFilterSubject')?.value || '';
+      const fGrade = document.getElementById('manageFilterGrade')?.value || '';
+      const fType = document.getElementById('manageFilterType')?.value || '';
+      const search = (document.getElementById('manageSearch')?.value || '').trim().toLowerCase();
+
+      const filtered = papers.map((p, i) => ({ ...p, _index: i })).filter(p => {
+        if (search && !p.title.toLowerCase().includes(search)) return false;
+        if (fSubject || fGrade || fType) {
+          const qs = p.questions || [];
+          if (fSubject && !qs.some(q => q._subject === fSubject)) return false;
+          if (fGrade && !qs.some(q => q._grade === fGrade)) return false;
+          if (fType && !qs.some(q => q._qtype === fType)) return false;
+        }
+        return true;
+      });
+
+      if (papers.length === 0) {
+        el.innerHTML = `<div class="placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg><p>暂无已保存的试卷，请先在「组卷」页面组卷并保存</p></div>`;
+        return;
+      }
+      if (filtered.length === 0) {
+        el.innerHTML = `<div class="placeholder"><p>没有匹配的试卷</p></div>`;
+        return;
+      }
+
+      let html = `<div class="result-toolbar"><div class="rt-info">共 <strong>${filtered.length}</strong> 份试卷</div></div>`;
+      filtered.forEach(p => {
+        const qs = p.questions || [];
+        const totalScore = qs.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+        const subjects = [...new Set(qs.map(q => q._subject).filter(Boolean))];
+        const types = [...new Set(qs.map(q => q._qtype).filter(Boolean))];
+        const grades = [...new Set(qs.map(q => q._grade).filter(Boolean))];
+        const previewText = qs.slice(0, 2).map((q, i) => `${i+1}. ${q.question}`).join('  ').slice(0, 100);
+        const subjectTags = subjects.map(s => `<span class="q-tag">${escapeHtml(s)}</span>`).join(' ');
+        const gradeTags = grades.map(g => `<span class="q-tag">${escapeHtml(g)}</span>`).join(' ');
+        const typeTags = types.map(t => `<span class="q-tag" style="background:#e0f2fe;color:#0284c7">${escapeHtml(t)}</span>`).join(' ');
+
+        html += `<div class="paper-manage-card">`;
+        html += `<div class="pm-header"><div class="pm-title">${escapeHtml(p.title)}</div><div class="pm-time">${escapeHtml(p.savedAt || '')}</div></div>`;
+        html += `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">${subjectTags} ${gradeTags} ${typeTags}</div>`;
+        html += `<div class="pm-meta"><span>共 <strong>${qs.length}</strong> 题</span><span>总分 <strong>${totalScore}</strong> 分</span><span>时长 <strong>${p.duration||60}</strong> 分钟</span></div>`;
+        html += `<div class="pm-preview">${escapeHtml(previewText)}${previewText.length>=100?'...':''}</div>`;
+        html += `<div class="pm-actions">`;
+        html += `<button class="rt-btn rt-btn-blue" onclick="editPaperFromManage(${p._index})">编辑</button>`;
+        html += `<button class="rt-btn rt-btn-outline" onclick="previewPaperFromManage(${p._index})">预览/打印</button>`;
+        html += `<button class="btn-danger" onclick="deletePaperFromManage(${p._index})">删除</button>`;
+        html += `</div></div>`;
+      });
+      el.innerHTML = html;
+    }
+
+    function editPaperFromManage(index) {
+      loadPaper(index);
+      switchTab('paper');
+    }
+
+    function previewPaperFromManage(index) {
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const paper = papers[index];
+      if (!paper) return;
+      const title = paper.title;
+      const duration = paper.duration;
+      const questions = paper.questions || [];
+      const totalScore = questions.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+
+      let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>`;
+      html += `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">`;
+      html += `<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>`;
+      html += `<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]})"><\/script>`;
+      html += `<style>body{font-family:serif;max-width:700px;margin:40px auto;padding:0 20px;font-size:14px;line-height:2}`;
+      html += `h1{text-align:center;font-size:22px}h2{font-size:16px;margin:20px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}`;
+      html += `.info{text-align:center;color:#666;margin-bottom:24px}.q{margin:12px 0}.opts{list-style:none;padding:0}.opts li{display:inline-block;margin-right:24px}`;
+      html += `.answer-area{min-height:80px;border:1px dashed #ccc;border-radius:4px;margin-top:8px}`;
+      html += `</style></head><body>`;
+      html += `<h1>${escapeHtml(title)}</h1>`;
+      html += `<div class="info">考试时长：${duration} 分钟 | 满分：${totalScore} 分</div>`;
+
+      const groups = {};
+      questions.forEach(q => { const t = q._qtype || '其他'; (groups[t] = groups[t] || []).push(q); });
+      let num = 1;
+      for (const [type, qs] of Object.entries(groups)) {
+        const typeTotal = qs.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+        html += `<h2>${escapeHtml(type)}（共${qs.length}题，${typeTotal}分）</h2>`;
+        qs.forEach(q => {
+          html += `<div class="q"><p><strong>${num}.</strong> ${escapeHtml(q.question)}（${q._score}分）</p>`;
+          if (q.options && q.options.length) {
+            html += '<ul class="opts">';
+            q.options.forEach(o => { html += `<li>${escapeHtml(o)}</li>`; });
+            html += '</ul>';
+          } else {
+            html += '<div class="answer-area"></div>';
+          }
+          html += '</div>';
+          num++;
+        });
+      }
+      html += '</body></html>';
+
+      const w = window.open('', '_blank');
+      w.document.write(html);
+      w.document.close();
+    }
+
+    function deletePaperFromManage(index) {
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const title = papers[index]?.title || '';
+      if (!confirm(`确认删除试卷「${title}」？`)) return;
+      papers.splice(index, 1);
+      localStorage.setItem('ai-exam-papers', JSON.stringify(papers));
+      renderPaperManage();
+      renderSavedPapers();
+      showToast(`已删除试卷「${title}」`);
+    }
+
+    // ========== 阅卷 ==========
+    let gradeImageBase64 = null;
+
+    function loadGradePaperList() {
+      const sel = document.getElementById('gradePaperSelect');
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      sel.innerHTML = '<option value="">-- 请选择试卷 --</option>';
+      papers.forEach((p, i) => {
+        sel.innerHTML += `<option value="${i}">${escapeHtml(p.title)}（${(p.questions||[]).length}题）</option>`;
+      });
+      document.getElementById('gradePaperInfo').innerHTML = '';
+    }
+
+    function onGradePaperChange() {
+      const sel = document.getElementById('gradePaperSelect');
+      const info = document.getElementById('gradePaperInfo');
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const idx = parseInt(sel.value);
+      if (isNaN(idx) || !papers[idx]) { info.innerHTML = ''; return; }
+      const p = papers[idx];
+      const qs = p.questions || [];
+      const totalScore = qs.reduce((s, q) => s + (parseInt(q._score) || 0), 0);
+      let html = `<strong style="color:#1a1a2e">${escapeHtml(p.title)}</strong><br>`;
+      html += `共 ${qs.length} 题 · 总分 ${totalScore} 分 · 时长 ${p.duration||60} 分钟<br>`;
+      html += `<span style="color:#bbb">保存于 ${escapeHtml(p.savedAt||'')}</span>`;
+      info.innerHTML = html;
+    }
+
+    function onImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        gradeImageBase64 = ev.target.result;
+        document.getElementById('previewImg').src = gradeImageBase64;
+        document.getElementById('imagePreview').style.display = 'block';
+        document.getElementById('uploadArea').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      gradeImageBase64 = null;
+      document.getElementById('gradeImageInput').value = '';
+      document.getElementById('imagePreview').style.display = 'none';
+      document.getElementById('uploadArea').style.display = '';
+    }
+
+    function gradeAnswers() {
+      const selIdx = document.getElementById('gradePaperSelect').value;
+      if (selIdx === '') { showToast('请先选择一份试卷'); return; }
+      if (!gradeImageBase64) { showToast('请上传学生答卷照片'); return; }
+
+      const papers = JSON.parse(localStorage.getItem('ai-exam-papers') || '[]');
+      const paper = papers[parseInt(selIdx)];
+      if (!paper) { showToast('试卷不存在，请重新选择'); return; }
+
+      const questions = paper.questions || [];
+      const btn = document.getElementById('btnGrade');
+      btn.disabled = true; btn.textContent = 'AI 阅卷中...';
+      const el = document.getElementById('gradeResult');
+      el.innerHTML = '<div class="loading"><div class="spinner"></div><span>AI 正在识别答卷并批改，请稍候...</span></div>';
+
+      // Demo 演示：本地生成模拟阅卷结果，无需真实 API
+      setTimeout(() => {
+        const mockResult = mockGradeResult(questions);
+        renderGradeResults(mockResult, questions);
+        btn.disabled = false; btn.textContent = 'AI 阅卷';
+        showToast('阅卷完成');
+      }, 1500);
+    }
+
+    function mockGradeResult(questions) {
+      const feedbacks = [
+        '作答正确，思路清晰。',
+        '答案正确，但步骤可以更简洁。',
+        '部分正确，关键步骤有误，请注意细节。',
+        '答案有误，请回顾标准答案的解题思路。',
+        '字迹较难辨认，建议书写工整一些。',
+      ];
+      const results = questions.map((q, i) => {
+        const maxScore = parseInt(q._score) || 3;
+        // 随机生成：70% 满分，15% 部分分，15% 零分
+        const r = Math.random();
+        const score = r < 0.7 ? maxScore : r < 0.85 ? Math.ceil(maxScore / 2) : 0;
+        return {
+          questionId: i + 1,
+          studentAnswer: score === maxScore ? q.answer : score > 0 ? '（部分正确）' : '（识别不清或错误）',
+          score,
+          maxScore,
+          isCorrect: score === maxScore,
+          feedback: feedbacks[Math.floor(Math.random() * feedbacks.length)],
+        };
+      });
+      const totalScore = results.reduce((s, r) => s + r.score, 0);
+      const maxTotalScore = results.reduce((s, r) => s + r.maxScore, 0);
+      return {
+        results,
+        totalScore,
+        maxTotalScore,
+        summary: `本次共批改 ${questions.length} 道题，得分 ${totalScore}/${maxTotalScore}。整体掌握情况良好，建议针对错题加强练习，注意书写规范。`,
+      };
+    }
+
+    function renderGradeResults(data, questions) {
+      const el = document.getElementById('gradeResult');
+      let html = `<div class="paper-summary"><h3>阅卷结果</h3>`;
+      html += `<div class="stats"><span>总分 <strong>${data.totalScore}</strong> / ${data.maxTotalScore}</span>`;
+      const pct = Math.round(data.totalScore / data.maxTotalScore * 100);
+      html += `<span>得分率 <strong>${pct}%</strong></span></div>`;
+      if (data.summary) html += `<p style="margin-top:12px;font-size:14px;color:#555">${escapeHtml(data.summary)}</p>`;
+      html += `</div>`;
+
+      (data.results || []).forEach((r, i) => {
+        const q = questions[i];
+        const isCorrect = r.isCorrect;
+        const isPartial = !isCorrect && r.score > 0;
+        const cls = isCorrect ? '' : isPartial ? 'partial' : 'wrong';
+        html += `<div class="grade-result">`;
+        html += `<div class="gr-header"><div><strong>第${r.questionId}题</strong> ${escapeHtml(q?.question?.slice(0,60) || '')}${(q?.question?.length||0)>60?'...':''}</div>`;
+        html += `<div class="gr-score ${cls}">${r.score} / ${r.maxScore}</div></div>`;
+        if (r.studentAnswer) {
+          html += `<div style="font-size:13px;color:#666;margin-bottom:6px">学生作答：<strong>${escapeHtml(r.studentAnswer)}</strong></div>`;
+        }
+        html += `<div style="font-size:13px;color:#888;margin-bottom:6px">标准答案：${escapeHtml(q?.answer || '')}</div>`;
+        if (r.feedback) html += `<div class="gr-feedback">${escapeHtml(r.feedback)}</div>`;
+        html += `</div>`;
+      });
+      el.innerHTML = html;
+      renderMath(el);
+    }
+
+    loadSettings();
+    renderSavedPapers();
+  </script>
+</body>
+</html>
